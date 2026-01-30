@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koyo</title>
+    <!-- Add your favicon here to fix 404 errors -->
+    <!-- <link rel="icon" type="image/png" href="/favicon.png"> -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none !important;
+            /* Force custom cursor everywhere */
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #fff;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            background-color: #050505;
+            cursor: none;
+            /* Hide default cursor */
+        }
+
+        /* Custom Cursor */
+
+        .custom-cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 32px;
+            height: 32px;
+            pointer-events: none;
+            z-index: 10000;
+            background-image: url('https://r2.guns.lol/6df1c164-345c-47e7-ac66-0d9282d75dee.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 0.5;
+            /* Transparent but visible */
+            /* Invert for black body, strong multiple drop-shadows for white glow outline */
+            filter: invert(1) drop-shadow(0 0 1px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s ease;
+        }
+
+        /* Hide cursor on touch devices */
+
+        @media (hover: none) and (pointer: coarse) {
+            .custom-cursor {
+                display: none;
+            }
+            body {
+                cursor: auto;
+            }
+        }
+
+        .enter-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(20px);
+            background-color: rgba(0, 0, 0, 0.95);
+            opacity: 1;
+            transition: opacity 0.8s ease-out, backdrop-filter 0.8s ease-out;
+        }
+
+        .enter-overlay.hidden {
+            opacity: 0;
+            backdrop-filter: blur(0px);
+            pointer-events: none;
+        }
+
+        .enter-content {
+            text-align: center;
+            padding: 0 16px;
+        }
+
+        .enter-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .enter-subtitle {
+            margin-bottom: 24px;
+            opacity: 0.8;
+            color: #ffffff;
+            font-size: 0.875rem;
+        }
+
+        .enter-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .enter-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .enter-button:active {
+            transform: scale(0.95);
+        }
+
+        /* Video Background */
+
+        .video-background {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            z-index: -1;
+            transition: opacity 1.2s ease;
+        }
+
+        .video-background.active {
+            opacity: 1;
+        }
+
+        /* Lighter overlay over video for better readability */
+
+        .video-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 1.2s ease;
+        }
+
+        .video-overlay.active {
+            opacity: 1;
+        }
+
+        /* Main container for background layout */
+
+        main {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 64px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            gap: 16px;
+            z-index: 1;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 1s ease 0.3s, transform 1s ease 0.3s;
+        }
+
+        main.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Center content wrapper */
+
+        .center-content {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            filter: blur(0px);
+            transform: none;
+        }
+
+        /* Main glass container */
+
+        .main-container {
+            max-width: 640px;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Glass card - made more transparent to show more video */
+
+        .glass-card {
+            padding: 32px;
+            width: 100%;
+            position: relative;
+            background-color: rgba(20, 20, 20, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
+            transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            will-change: transform;
+            transform-origin: center center 0px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-card:hover {
+            transform: perspective(1000px) scale(0.98) translateZ(-10px);
+            animation-play-state: paused;
+            box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Skeleton Loading for Visits */
+
+        .skeleton {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 4px;
+            display: inline-block;
+            width: 60px;
+            height: 1em;
+            vertical-align: middle;
+        }
+
+        @keyframes skeleton-loading {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        /* Header section */
+
+        .header-section {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 128px;
+            height: 128px;
+            margin-left: 0;
+            flex-shrink: 0;
+        }
+
+        .avatar-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
+            border-radius: 50%;
+        }
+
+        .avatar-decoration {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+            user-select: none;
+            z-index: 10;
+            transform: scale(1.2);
+        }
+
+        .title-section {
+            flex: 1;
+            padding-top: 16px;
+        }
+
+        /* Water/Liquid Text Animation - Enhanced */
+
+        @keyframes liquid {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+            animation: none;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.4);
+            position: relative;
+        }
+
+        /* Subtle glow for the cards */
+
+        @keyframes pulse-glow {
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.05);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        /* Shine effect animation */
+
+        @keyframes shine {
+            0% {
+                left: -100%;
+                opacity: 0;
+            }
+            50% {
+                opacity: 0.5;
+            }
+            100% {
+                left: 100%;
+                opacity: 0;
+            }
+        }
+
+        /* Club Card - lighter */
+
+        .club-card {
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            background-color: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            height: 80px;
+            overflow: hidden;
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+
+        .club-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient( 90deg, transparent, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05), transparent);
+            transform: skewX(-15deg) translateX(-150%);
+            transition: transform 0.5s;
+            pointer-events: none;
+        }
+
+        .club-card:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-5px) scale(1.02);
+            background-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        .club-card:hover::after {
+            transform: skewX(-15deg) translateX(150%);
+            transition: transform 0.7s ease-in-out;
+        }
+
+        .club-icon {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .club-icon img {
+            position: absolute;
+            height: 100%;
+            width: 100%;
+            inset: 0;
+            object-fit: cover;
+            color: transparent;
+        }
+
+        .club-info {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .club-name {
+            font-size: 0.875rem;
+            font-weight: 500;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .club-stats {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.7);
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .online-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #34D399;
+        }
+
+        .members-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Profile Card - lighter */
+
+        .profile-card {
+            grid-column: 1 / -1;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background-color: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+            border-radius: 20px;
+            height: 80px;
+        }
+
+        .profile-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .profile-icon {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .profile-icon img {
+            position: absolute;
+            height: 100%;
+            width: 100%;
+            inset: 0;
+            object-fit: cover;
+        }
+
+        .profile-info {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .profile-name {
+            font-size: 0.875rem;
+            font-weight: 500;
+            overflow: hidden;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .content-wrapper {
+            padding: 8px 16px 16px;
+        }
+
+        .content-grid {
+            width: 100%;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 640px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Volume Control - lighter */
+
+        .volume-control {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+            width: 45px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.6s ease 1s, transform 0.6s ease 1s;
+        }
+
+        .volume-control.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .volume-control.expanded {
+            width: 180px;
+            background-color: rgba(255, 255, 255, 0.12);
+            transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+        }
+
+        .volume-control:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .volume-control.expanded .volume-slider-container {
+            opacity: 1;
+        }
+
+        .volume-button {
+            padding: 4px;
+            border-radius: 50%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .volume-button:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .volume-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .volume-slider-container {
+            transition: opacity 0.3s ease;
+            opacity: 0;
+            width: 120px;
+            pointer-events: none;
+        }
+
+        .volume-control.expanded .volume-slider-container {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .volume-slider {
+            position: relative;
+            display: flex;
+            touch-action: none;
+            user-select: none;
+            align-items: center;
+            width: 100%;
+        }
+
+        .volume-track {
+            position: relative;
+            height: 8px;
+            width: 100%;
+            flex-grow: 1;
+            overflow: hidden;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid transparent;
+        }
+
+        .volume-range {
+            position: absolute;
+            height: 100%;
+            background: #bfc8e2;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            left: 0%;
+            right: 50%;
+        }
+
+        .volume-thumb {
+            transform: translateX(-50%);
+            position: absolute;
+            left: calc(50% + 0px);
+        }
+
+        .volume-thumb-circle {
+            display: block;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            border: 3px solid #8d93a6;
+            background: #bfc8e2;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            outline: none;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .volume-thumb-circle:hover {
+            border-color: #a8aec3;
+            background: #d0d6ea;
+            transform: scale(1.1);
+        }
+
+        .volume-thumb-circle:focus {
+            border-color: #a8aec3;
+            background: #d0d6ea;
+            transform: scale(1.1);
+            outline: none;
+        }
+
+        .volume-thumb-circle:active {
+            transform: scale(0.95);
+        }
+
+        /* Visits counter - lighter */
+
+        .visits-counter {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 0;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.6s ease 1s, transform 0.6s ease 1s;
+        }
+
+        .visits-counter.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .visits-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.875rem;
+            justify-content: flex-start;
+            color: #ffffff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .visits-icon {
+            width: 14px;
+            height: 14px;
+            filter: drop-shadow(#ffffff 0px 0px 3.5px);
+        }
+
+        .visits-divider {
+            height: 16px;
+            width: 1px;
+            background-color: rgba(255, 255, 255, 0.2);
+            margin: 0 8px;
+        }
+
+        .visits-number {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Music player card - lighter */
+
+        .music-player-card {
+            padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+            border-radius: 16px;
+            height: 60px;
+            width: 280px;
+            z-index: 1000;
+            margin-bottom: 0;
+        }
+
+        .music-player-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .album-art-container {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .album-art-container img {
+            position: absolute;
+            height: 100%;
+            width: 100%;
+            inset: 0;
+            object-fit: cover;
+            color: transparent;
+        }
+
+        .song-info-container {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .song-title {
+            font-size: 0.75rem;
+            font-weight: 500;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .song-artist {
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.7);
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .progress-container {
+            margin-top: 6px;
+        }
+
+        .progress-bar {
+            position: relative;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 1px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .progress-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 87.2869%;
+            background: #fff;
+            transition: width 0.1s linear;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 2px;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .control-btn {
+            padding: 6px;
+            border-radius: 8px;
+            background: transparent;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .control-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .control-btn .skip-back {
+            width: 14px;
+            height: 14px;
+        }
+
+        .control-btn .pause-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .control-btn .skip-forward {
+            width: 14px;
+            height: 14px;
+        }
+
+        .audio-hidden {
+            display: none;
+        }
+
+        .truncate {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .whitespace-nowrap {
+            white-space: nowrap;
+        }
+
+        @keyframes floating {
+            0%,
+            100% {
+                transform: translateY(0px) translateX(0px);
+                opacity: 1;
+            }
+            50% {
+                transform: translateY(-25px) translateX(0px);
+            }
+        }
+
+        @keyframes subtle-rotate {
+            0%,
+            100% {
+                transform: perspective(1000px) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+            }
+            25% {
+                transform: perspective(1000px) rotateX(1deg) rotateY(-2deg) rotateZ(0.5deg);
+            }
+            50% {
+                transform: perspective(1000px) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+            }
+            75% {
+                transform: perspective(1000px) rotateX(-1deg) rotateY(2deg) rotateZ(-0.5deg);
+            }
+        }
+
+        .glass-card.animated {
+            animation: floating 3.5s ease-in-out infinite, subtle-rotate 5s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+
+<body>
+    <div class="custom-cursor" id="custom-cursor"></div>
+    <div class="enter-overlay" id="enter-overlay">
+        <div class="enter-content">
+            <h2 class="enter-title">click to enter...</h2>
+
+        </div>
+    </div>
+
+    <video class="video-background" src="https://cdn.revere.dev/video/92909aec263190cfde995b746bfb6097.mp4" loop muted playsinline disablepictureinpicture preload="auto">
+    </video>
+
+    <div class="video-overlay"></div>
+
+    <audio id="audio-player" class="audio-hidden" src="https://cdn.revere.dev/audio/b7fd71f04da4606a18b391782dbb47a8.mp3" preload="metadata">
+    </audio>
+
+    <div class="volume-control" id="volume-control">
+        <button class="volume-button" id="volume-button" title="Volume">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path>
+                <path d="M16 9a5 5 0 0 1 0 6"></path>
+                <path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path>
+            </svg>
+        </button>
+        <div class="volume-slider-container">
+            <div class="volume-slider" id="volume-slider">
+                <div class="volume-track" id="volume-track">
+                    <div class="volume-range" id="volume-range" style="left: 0%; right: 50%;"></div>
+                </div>
+                <div class="volume-thumb" style="transform: translateX(-50%); left: calc(50% + 0px);">
+                    <span class="volume-thumb-circle" id="volume-thumb" role="slider" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.5" aria-orientation="horizontal" tabindex="0"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="visits-counter" id="visits-counter">
+        <div class="visits-content">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="visits-icon">
+                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span class="visits-number">26 visits</span>
+        </div>
+        <div class="visits-divider"></div>
+    </div>
+
+    <div class="music-player-card">
+        <div class="album-art-container">
+            <img alt="dream" loading="lazy" src="https://cdn.revere.dev/image/1N39KVvVK8itaGr7odbrTKnBdbwt4n7PoY.webp" class="object-cover">
+        </div>
+
+        <div class="song-info-container">
+            <div class="song-title truncate">dream</div>
+            <div class="song-artist truncate">compiled</div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="time-display">
+                    <span id="current-time">2:43</span>
+                    <span id="duration">3:07</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="player-controls">
+            <button class="control-btn" title="Previous" id="prev-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="skip-back">
+                    <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                    <line x1="5" x2="5" y1="19" y2="5"></line>
+                </svg>
+            </button>
+            <button class="control-btn" title="Pause" id="play-pause-btn">
+                <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pause-icon">
+                    <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                    <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                </svg>
+            </button>
+            <button class="control-btn" title="Next" id="next-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="skip-forward">
+                    <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                    <line x1="19" x2="19" y1="5" y2="19"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <main id="main-content">
+        <div class="center-content">
+            <div class="main-container">
+                <div class="glass-card">
+                    <div class="header-section">
+                        <div class="avatar-container">
+                            <img src="https://cdn.revere.dev/image/e3bdd0faffec65633f9ca7c7d1d1c46d.jpg" alt="Avatar" class="avatar-image">
+                            <img src="https://wound.lol/decorations/angry.png" alt="Avatar decoration" class="avatar-decoration">
+                        </div>
+                        <div class="title-section">
+                            <div class="relative">
+                                <div class="flex items-center justify-start">
+                                    <div class="relative inline-block">
+                                        <div class="relative group">
+                                            <h1 class="title">koyo</h1>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="content-wrapper">
+                        <div class="content-grid">
+                            <div class="grid-container">
+                                <div class="club-card" id="pasters-club">
+                                    <div class="club-icon">
+                                        <img alt="Pasters Club" loading="lazy" src="https://cdn.discordapp.com/icons/1409945996733059276/5f11d6d466a88669822a3c7489a5ff06.png?size=64" class="object-cover">
+                                    </div>
+                                    <div class="club-info">
+                                        <div class="club-name">Pasters Club</div>
+                                        <div class="club-stats">
+                                            <div class="stat-item">
+                                                <div class="online-dot"></div>
+                                                <span class="whitespace-nowrap">317 Online</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <div class="members-dot"></div>
+                                                <span class="whitespace-nowrap">1,628 Members</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="club-card" id="scathe-club">
+                                    <div class="club-icon">
+                                        <img alt="Scathe" loading="lazy" src="https://cdn.discordapp.com/icons/1454312056043081840/a_03347ece7e5220846c65a70261639cc6.png?size=64" class="object-cover">
+                                    </div>
+                                    <div class="club-info">
+                                        <div class="club-name">Scathe</div>
+                                        <div class="club-stats">
+                                            <div class="stat-item">
+                                                <div class="online-dot"></div>
+                                                <span class="whitespace-nowrap">16 Online</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <div class="members-dot"></div>
+                                                <span class="whitespace-nowrap">61 Members</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="profile-card" id="koyo-profile">
+                                    <div class="profile-icon">
+                                        <img alt="Koyo" loading="lazy" src="https://tr.rbxcdn.com/30DAY-Avatar-DA7FE990DCBE2FC1164F4DF572642A90-Png/720/720/Avatar/Png/noFilter" class="object-cover">
+                                    </div>
+                                    <div class="profile-info">
+                                        <div class="profile-name">
+                                            <span class="overflow-hidden whitespace-nowrap">Koyo (@dylan_eu15)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get all elements
+            const enterOverlay = document.getElementById('enter-overlay');
+            const enterButton = document.getElementById('enter-button'); // Added this line
+            const video = document.querySelector('.video-background');
+            const videoOverlay = document.querySelector('.video-overlay');
+            const mainContent = document.getElementById('main-content');
+            const volumeControl = document.getElementById('volume-control');
+            const visitsCounter = document.getElementById('visits-counter');
+            const customCursor = document.getElementById('custom-cursor');
+
+            if (visitsCounter) {
+                visitsCounter.style.display = 'flex';
+                visitsCounter.classList.add('active');
+            }
+
+            // Custom Cursor Logic
+            document.addEventListener('mousemove', (e) => {
+                customCursor.style.left = e.clientX + 'px';
+                customCursor.style.top = e.clientY + 'px';
+            });
+
+            document.addEventListener('mousedown', () => {
+                customCursor.style.transform = 'translate(-50%, -50%) scale(0.9)';
+            });
+
+            document.addEventListener('mouseup', () => {
+                customCursor.style.transform = 'translate(-50%, -50%) scale(1)';
+            });
+
+            // Audio player elements
+            const audio = document.getElementById('audio-player');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const progressBar = document.getElementById('progress-bar');
+            const progressFill = document.getElementById('progress-fill');
+            const currentTimeEl = document.getElementById('current-time');
+            const durationEl = document.getElementById('duration');
+            const playIcon = document.getElementById('play-icon');
+            const pauseIcon = document.getElementById('pause-icon');
+            const visitsNumber = document.querySelector('.visits-number');
+            const glassCard = document.querySelector('.glass-card');
+            let durationSet = false;
+
+            // Volume control elements
+            const volumeButton = document.getElementById('volume-button');
+            const volumeSlider = document.getElementById('volume-slider');
+            const volumeTrack = document.getElementById('volume-track');
+            const volumeRange = document.getElementById('volume-range');
+            const volumeThumb = document.getElementById('volume-thumb');
+
+            // Set initial volume to 50%
+            audio.volume = 0.5;
+
+            // Function to enter the site
+            function enterSite() {
+                // Play the video immediately before hiding overlay
+                video.play().catch(error => {
+                    console.log("Video autoplay was prevented:", error);
+                });
+
+                // Hide the enter overlay with animation
+                enterOverlay.classList.add('hidden');
+
+                // Show video and overlay with faster timing
+                setTimeout(() => {
+                    video.classList.add('active');
+                    videoOverlay.classList.add('active');
+
+                    // Show main content with animation
+                    setTimeout(() => {
+                        mainContent.classList.add('active');
+                        glassCard.classList.add('active');
+
+                        // Show volume control and visits counter
+                        setTimeout(() => {
+                            volumeControl.classList.add('active');
+                            if (visitsCounter) visitsCounter.classList.add('active');
+
+                            // Start audio playback
+                            startAudioPlayback();
+                        }, 300);
+                    }, 200);
+                }, 300);
+            }
+
+            function startAudioPlayback() {
+                // Visit counter from code 1
+                let visits = parseInt(localStorage.getItem('visitCount')) || 26;
+                visits++;
+                localStorage.setItem('visitCount', visits);
+                visitsNumber.textContent = `${visits} visits`;
+
+                function updateVisitsCounter() {
+                    visits++;
+                    localStorage.setItem('visitCount', visits);
+                    visitsNumber.textContent = `${visits} visits`;
+                }
+
+                setInterval(updateVisitsCounter, 30000);
+
+                audio.addEventListener('loadedmetadata', function() {
+                    // Set initial time to 2:43 as per design
+                    currentTimeEl.textContent = "2:43";
+                    durationEl.textContent = "3:07";
+
+                    // Set initial progress to match 2:43 / 3:07 ˜ 87.2869%
+                    const totalSeconds = 3 * 60 + 7; // 3:07 in seconds = 187
+                    const currentSeconds = 2 * 60 + 43; // 2:43 in seconds = 163
+                    const initialProgress = (currentSeconds / totalSeconds) * 100;
+                    progressFill.style.width = `${initialProgress}%`;
+
+                    // Set audio to 2:43
+                    audio.currentTime = currentSeconds;
+                });
+
+                audio.addEventListener('timeupdate', updateProgress);
+                audio.addEventListener('ended', function() {
+                    playIcon.style.display = 'block';
+                    pauseIcon.style.display = 'none';
+                    playPauseBtn.title = "Play";
+                    // Reset to 2:43 when song ends
+                    audio.currentTime = 2 * 60 + 43;
+                });
+
+                // Initialize play/pause icons and title
+                playIcon.style.display = 'none';
+                pauseIcon.style.display = 'block';
+                playPauseBtn.title = "Pause";
+
+                // Set initial time display
+                currentTimeEl.textContent = "2:43";
+                durationEl.textContent = "3:07";
+
+                // Auto-play audio when site is entered (starts at 2:43)
+                setTimeout(() => {
+                    audio.currentTime = 2 * 60 + 43; // Start at 2:43
+                    audio.play().then(() => {
+                        playIcon.style.display = 'none';
+                        pauseIcon.style.display = 'block';
+                        playPauseBtn.title = "Pause";
+                    }).catch(error => {
+                        console.log("Audio autoplay was prevented:", error);
+                        // User needs to interact with page first
+                        document.addEventListener('click', function initAudio() {
+                            audio.currentTime = 2 * 60 + 43;
+                            audio.play().then(() => {
+                                playIcon.style.display = 'none';
+                                pauseIcon.style.display = 'block';
+                                playPauseBtn.title = "Pause";
+                            });
+                            document.removeEventListener('click', initAudio);
+                        });
+                    });
+                }, 1500);
+            }
+
+            // 3D tilt effect for glass card
+            glassCard.addEventListener('mousemove', (e) => {
+                const {
+                    left,
+                    top,
+                    width,
+                    height
+                } = glassCard.getBoundingClientRect();
+                const x = (e.clientX - left) / width - 0.5;
+                const y = (e.clientY - top) / height - 0.5;
+
+                glassCard.style.transform = `
+                    perspective(1000px) 
+                    rotateX(${y * 4}deg) 
+                    rotateY(${x * 4}deg)
+                `;
+            });
+
+            glassCard.addEventListener('mouseenter', () => {
+                glassCard.classList.add('animated');
+            });
+
+            glassCard.addEventListener('mouseleave', () => {
+                glassCard.classList.remove('animated');
+                glassCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+            });
+
+            // Link handling for cards
+            const pastersClub = document.getElementById('pasters-club');
+            const scatheClub = document.getElementById('scathe-club');
+            const koyoProfile = document.getElementById('koyo-profile');
+
+            if (pastersClub) {
+                pastersClub.addEventListener('click', (e) => {
+                    window.open('https://discord.com/invite/paster', '_blank');
+                });
+            }
+
+            if (scatheClub) {
+                scatheClub.addEventListener('click', (e) => {
+                    window.open('https://discord.com/invite/locker', '_blank');
+                });
+            }
+
+            if (koyoProfile) {
+                koyoProfile.addEventListener('click', (e) => {
+                    window.open('https://www.roblox.com/users/7213086005/profile', '_blank');
+                });
+            }
+
+            // Add click effects to cards
+            const cards = document.querySelectorAll('.club-card, .profile-card, .music-player-card');
+            cards.forEach(card => {
+                card.addEventListener('click', function() {
+                    this.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 150);
+                });
+
+                // Add hover scale effect specifically for club cards
+                if (card.classList.contains('club-card')) {
+                    card.addEventListener('mouseenter', function() {
+                        this.style.transform = 'scale(1.02)';
+                    });
+
+                    card.addEventListener('mouseleave', function() {
+                        this.style.transform = '';
+                    });
+                }
+            });
+
+            // Format time from seconds to MM:SS
+            function formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            }
+
+            // Update progress bar and time
+            function updateProgress() {
+                const currentTime = audio.currentTime;
+                const duration = audio.duration;
+
+                if (duration) {
+                    const progressPercent = (currentTime / duration) * 100;
+                    progressFill.style.width = `${progressPercent}%`;
+
+                    currentTimeEl.textContent = formatTime(currentTime);
+                    // Keep duration fixed at 3:07 as per the design
+                    if (!durationSet) {
+                        durationEl.textContent = "3:07";
+                        durationSet = true;
+                    }
+                }
+            }
+
+            // Seek functionality
+            function seek(e) {
+                const progressBarRect = progressBar.getBoundingClientRect();
+                const clickPosition = e.clientX - progressBarRect.left;
+                const progressBarWidth = progressBarRect.width;
+                const seekTime = (clickPosition / progressBarWidth) * audio.duration;
+
+                audio.currentTime = seekTime;
+            }
+
+            // Toggle play/pause
+            function togglePlayPause() {
+                if (audio.paused) {
+                    audio.play();
+                    playIcon.style.display = 'none';
+                    pauseIcon.style.display = 'block';
+                    playPauseBtn.title = "Pause";
+                } else {
+                    audio.pause();
+                    playIcon.style.display = 'block';
+                    pauseIcon.style.display = 'none';
+                    playPauseBtn.title = "Play";
+                }
+            }
+
+            // Previous track (restart current track for now)
+            function previousTrack() {
+                audio.currentTime = 0;
+                if (audio.paused) {
+                    audio.play();
+                    playIcon.style.display = 'none';
+                    pauseIcon.style.display = 'block';
+                    playPauseBtn.title = "Pause";
+                }
+            }
+
+            // Next track (restart current track for now)
+            function nextTrack() {
+                audio.currentTime = 0;
+                if (audio.paused) {
+                    audio.play();
+                    playIcon.style.display = 'none';
+                    pauseIcon.style.display = 'block';
+                    playPauseBtn.title = "Pause";
+                }
+            }
+
+            // Volume control functionality
+            let isDraggingVolume = false;
+
+            function updateVolume(value) {
+                // Ensure value is between 0 and 1
+                const volume = Math.max(0, Math.min(1, value));
+                audio.volume = volume;
+
+                // Update visual representation
+                const percentage = volume * 100;
+                volumeRange.style.left = '0%';
+                volumeRange.style.right = `${100 - percentage}%`;
+
+                // Update thumb position
+                const thumbPosition = (percentage / 100) * 100;
+                volumeThumb.parentElement.style.left = `calc(${thumbPosition}% + 0px)`;
+                volumeThumb.setAttribute('aria-valuenow', volume);
+            }
+
+            function handleVolumeDrag(e) {
+                if (!isDraggingVolume) return;
+
+                const trackRect = volumeTrack.getBoundingClientRect();
+                let clickPosition = e.clientX - trackRect.left;
+                clickPosition = Math.max(0, Math.min(trackRect.width, clickPosition));
+
+                const volume = clickPosition / trackRect.width;
+                updateVolume(volume);
+            }
+
+            function startVolumeDrag(e) {
+                isDraggingVolume = true;
+                volumeThumb.focus();
+                handleVolumeDrag(e);
+
+                // Add event listeners for dragging
+                document.addEventListener('mousemove', handleVolumeDrag);
+                document.addEventListener('mouseup', stopVolumeDrag);
+            }
+
+            function stopVolumeDrag() {
+                isDraggingVolume = false;
+                document.removeEventListener('mousemove', handleVolumeDrag);
+                document.removeEventListener('mouseup', stopVolumeDrag);
+            }
+
+            // Toggle mute/unmute when clicking volume button
+            function toggleMute() {
+                if (audio.volume > 0) {
+                    audio.dataset.previousVolume = audio.volume;
+                    audio.volume = 0;
+                    updateVolume(0);
+                } else {
+                    const previousVolume = audio.dataset.previousVolume || 0.5;
+                    audio.volume = previousVolume;
+                    updateVolume(previousVolume);
+                }
+            }
+
+            // Event listeners for controls (will be set up after entering)
+            function setupEventListeners() {
+                playPauseBtn.addEventListener('click', togglePlayPause);
+                prevBtn.addEventListener('click', previousTrack);
+                nextBtn.addEventListener('click', nextTrack);
+                progressBar.addEventListener('click', seek);
+
+                // Volume control event listeners
+                volumeButton.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    volumeControl.classList.toggle('expanded');
+                });
+
+                volumeThumb.addEventListener('mousedown', startVolumeDrag);
+                volumeTrack.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const trackRect = volumeTrack.getBoundingClientRect();
+                    const clickPosition = e.clientX - trackRect.left;
+                    const volume = clickPosition / trackRect.width;
+                    updateVolume(volume);
+                });
+
+                // Close volume control when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!volumeControl.contains(e.target)) {
+                        volumeControl.classList.remove('expanded');
+                    }
+                });
+            }
+
+            // Setup event listeners after entering
+            setTimeout(setupEventListeners, 2000);
+
+            // Enter site when clicking anywhere on the overlay OR the button
+            enterOverlay.addEventListener('click', enterSite);
+            if (enterButton) {
+                enterButton.addEventListener('click', function(e) {
+                    e.stopPropagation(); // Prevent the overlay click from firing twice
+                    enterSite();
+                });
+            }
+
+            // Also allow pressing Enter key to enter
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !enterOverlay.classList.contains('hidden')) {
+                    enterSite();
+                }
+            });
+        });
+    </script>
+
+    <!-- Vercel Analytics - Official -->
+    <script defer src="/_vercel/insights/script.js"></script>
+</body>
+
+</html>
